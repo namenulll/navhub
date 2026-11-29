@@ -18,7 +18,7 @@
 
   <!-- 顶部导航栏 -->
   <header class="sticky top-0 z-20 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/70 dark:border-slate-800">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       <div class="flex items-center gap-2.5">
         <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold shadow-sm">N</div>
         <div>
@@ -47,8 +47,8 @@
     </div>
   </header>
 
-  <!-- 主体内容 -->
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+  <!-- 主体内容（调宽至 max-w-7xl 以适配每行5列） -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
     <!-- 分类锚点标签栏 -->
     <div id="category-tabs" class="flex flex-wrap gap-2 mb-8"></div>
     <!-- 网址卡片容器 -->
@@ -72,15 +72,54 @@
       localStorage.theme = isDark ? 'dark' : 'light';
     }
 
-    // 获取网站图标（支持自定义 icon 或自动抓取）
-    function getFavicon(item) {
-      if (item.icon) return item.icon;
+    // 多源图标生成器：主源 + 备用源链
+    function getFaviconSources(item) {
+      let domain = '';
+      let origin = '';
       try {
-        const domain = new URL(item.url).hostname;
-        return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
-      } catch {
-        return '';
+        const u = new URL(item.url);
+        domain = u.hostname;
+        origin = u.origin;
+      } catch {}
+
+      const sources = [];
+      if (item.icon) sources.push(item.icon);
+      if (domain) {
+        // 1. DuckDuckGo 图标源（国内访问稳定且覆盖率高）
+        sources.push(`https://icons.duckduckgo.com/ip3/${domain}.ico`);
+        // 2. Google Favicon 高清源
+        sources.push(`https://www.google.com/s2/favicons?domain=${domain}&sz=64`);
+        // 3. 网站根目录直连 favicon
+        sources.push(`${origin}/favicon.ico`);
       }
+      return sources;
+    }
+
+    // 图标加载失败自动切换下一个备用源，全部失败则显示首字母徽章
+    function handleIconError(img) {
+      const fallbacks = JSON.parse(img.dataset.fallbacks || '[]');
+      const nextSrc = fallbacks.shift();
+      if (nextSrc) {
+        img.dataset.fallbacks = JSON.stringify(fallbacks);
+        img.src = nextSrc;
+      } else {
+        img.style.display = 'none';
+        if (img.nextElementSibling) {
+          img.nextElementSibling.classList.remove('hidden');
+          img.nextElementSibling.classList.add('flex');
+        }
+      }
+    }
+
+    // 根据网站名称生成固定柔和背景色（用于首字母兜底头像）
+    const badgeColors = [
+      'bg-indigo-500', 'bg-blue-500', 'bg-emerald-500', 'bg-amber-500',
+      'bg-rose-500', 'bg-purple-500', 'bg-cyan-500', 'bg-teal-500'
+    ];
+    function getBadgeColor(name) {
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      return badgeColors[Math.abs(hash) % badgeColors.length];
     }
 
     // 渲染页面
@@ -112,7 +151,7 @@
         tab.textContent = `${cat.icon || '📁'} ${cat.name}`;
         tabsEl.appendChild(tab);
 
-        // 渲染分类区块与卡片
+        // 渲染分类区块与卡片（大屏 lg:grid-cols-5 每行5个）
         const section = document.createElement('section');
         section.id = `cat-${idx}`;
         section.className = 'scroll-mt-20';
@@ -122,12 +161,26 @@
             <span>${cat.name}</span>
             <span class="text-xs font-normal text-slate-400">(${filteredLinks.length})</span>
           </h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
-            ${filteredLinks.map(link => `
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+            ${filteredLinks.map(link => {
+              const sources = getFaviconSources(link);
+              const firstSrc = sources.shift() || '';
+              const fallbackAttr = JSON.stringify(sources).replace(/"/g, '&quot;');
+              const initial = (link.name || '?').trim().charAt(0).toUpperCase();
+              const colorClass = getBadgeColor(link.name || '');
+
+              return `
               <a href="${link.url}" target="_blank" rel="noopener noreferrer"
-                class="group flex items-start gap-3 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-500/60 hover:shadow-md dark:hover:border-indigo-500/50 transition-all">
-                <img src="${getFavicon(link)}" alt="" onerror="this.style.display='none'"
-                  class="w-9 h-9 rounded-lg object-contain bg-slate-50 dark:bg-slate-800 p-1 shrink-0 mt-0.5" />
+                class="group flex items-start gap-2.5 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-500/60 hover:shadow-md dark:hover:border-indigo-500/50 transition-all">
+                <div class="w-8 h-8 shrink-0 mt-0.5 relative">
+                  <img src="${firstSrc}" data-fallbacks="${fallbackAttr}" alt="" loading="lazy"
+                    onload="if(this.naturalWidth<=1){handleIconError(this)}"
+                    onerror="handleIconError(this)"
+                    class="w-8 h-8 rounded-lg object-contain bg-slate-50 dark:bg-slate-800 p-1" />
+                  <div class="hidden w-8 h-8 rounded-lg ${colorClass} text-white font-semibold text-sm items-center justify-center select-none">
+                    ${initial}
+                  </div>
+                </div>
                 <div class="min-w-0 flex-1">
                   <div class="font-medium text-sm text-slate-800 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 truncate">
                     ${link.name}
@@ -137,7 +190,8 @@
                   </p>
                 </div>
               </a>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
         `;
         containerEl.appendChild(section);
