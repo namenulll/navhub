@@ -1,34 +1,106 @@
 window.NAV_CONFIG = {
-  // 网站标题与公告
   siteTitle: "我的极简导航",
   siteSubtitle: "高效工作与灵感聚合站",
 
-  // 分类与网址列表
   categories: [
     {
-      name: "AI 生产力",
+      name: "国内网站",
+      icon: "🇨🇳",
+      links: [
+        { name: "IT之家", url: "https://www.ithome.com", desc: "紧跟前沿的科技数码资讯与智能硬件评测平台" },
+        { name: "TechWeb", url: "http://www.techweb.com.cn", desc: "聚焦互联网行业动态与企业级科技创新的新媒体" },
+        { name: "今日热榜", url: "https://tophub.today", desc: "全网多平台实时热门头条与趋势动态聚合全景看板" },
+        { name: "蓝点网", url: "https://www.landiannews.com", desc: "专注操作系统、网络安全及前沿软件技术的深度博客" },
+        { name: "百度贴吧", url: "https://tieba.baidu.com", desc: "基于关键词兴趣圈子的中文网络主题交流社区" },
+        { name: "抖音", url: "https://www.douyin.com", desc: "风靡全国的短视频创作分享与多元化直播社交平台" },
+        { name: "小红书", url: "https://www.xiaohongshu.com", desc: "包含年轻一代潮流生活方式的标记与消费决策种草社区" },
+        { name: "哔哩哔哩", url: "https://www.bilibili.com", desc: "聚集二次元文化与高品质创作者的年轻人多元视频社区" },
+        { name: "西瓜视频", url: "https://www.ixigua.com", desc: "汇聚丰富生活技能与横屏中视频的职业创作人分发平台" },
+        { name: "爱奇艺", url: "https://www.iqiyi.com", desc: "主打正版高清影视剧集与精品自制综艺的正版视听平台" },
+        { name: "腾讯视频", url: "https://v.qq.com", desc: "拥有海量独播动漫、爆款大剧与体育赛事的综合视频网" },
+        { name: "虎牙直播", url: "https://www.huya.com", desc: "聚焦顶级电竞赛事高清转播与热门网游的互动直播平台" },
+        { name: "斗鱼直播", url: "https://www.douyu.com", desc: "涵盖游戏解说、娱乐综艺与跨界互动的游戏直播社区" },
+        { name: "什么值得买", url: "https://www.smzdm.com", desc: "提供全网电商好价线索与真实用户消费好物评测的导购门户" },
+        { name: "汽车之家", url: "https://www.autohome.com.cn", desc: "提供详尽车型参数比对、新车报价与活跃车友会论坛的平台" },
+        { name: "今日头条", url: "https://www.toutiao.com", desc: "智能推荐全品类图文资讯、热点视频与微头条的内容精选平台" },
+        { name: "站长工具", url: "https://tool.chinaz.com", desc: "专为网络运维打造的网站测速、域名备案及网站SEO分析套件" },
+        { name: "优酷视频", url: "https://www.youku.com", desc: "阿里文娱旗下沉淀经典港剧、海外大片与合家欢综艺的视频网站" },
+        { name: "多邻国", url: "https://www.duolingo.cn", desc: "采用游戏化通关模式的免费多语种碎片化语言学习系统" },
+        { name: "京东", url: "https://www.jd.com", desc: "倡导正品行货并以自营高效物流著称的大型综合购物商城" },
+        { name: "懂车帝", url: "https://www.dongchedi.com", desc: "包含真实车型实测、3D看车及靠谱车价查询的智能化汽车媒体" },
+        { name: "易车网", url: "https://www.yiche.com", desc: "联结汽车经销商网络并提供全面购车用车指导的资深汽车门户" },
+        { name: "游侠网", url: "https://www.ali213.net", desc: "专注单机大作速递、汉化补丁发布与深度游戏攻略的权威基地" },
+        { name: "携程旅行", url: "https://www.ctrip.com", desc: "提供机票酒店预订、旅游攻略与一站式出行服务的综合度假门户" },
+        { name: "游民星空", url: "https://www.gamersky.com", desc: "提供单机与主机游戏资讯、详尽攻略评测及玩家交流的单机大本营" },
+        { name: "3DMGAME", url: "https://www.3dmgame.com", desc: "专注于单机游戏汉化、Mod资源下载与深度论坛讨论的玩家社区" },
+        { name: "百度地图", url: "https://map.baidu.com", desc: "提供精准路线规划、实时路况与周边生活服务信息的地理导航平台" },
+        { name: "高德地图", url: "https://www.amap.com", desc: "涵盖智能出行导航、打车打卡及打折吃喝玩乐的数字地图服务商" }
+      ]
+    },
+    {
+      name: "国外热门网站",
+      icon: "🌍",
+      links: [
+        { name: "GitHub", url: "https://github.com", desc: "全球领先的开源代码托管与软件协作开发平台" },
+        { name: "Facebook(脸书)", url: "https://www.facebook.com", desc: "汇聚全球数十亿用户的综合性熟人社交网络平台" },
+        { name: "推特(X)", url: "https://x.com", desc: "实时掌控全球突发新闻、时事热点与公共讨论的短文本社交媒体" },
+        { name: "YouTube(油管)", url: "https://www.youtube.com", desc: "汇聚全球创作者海量长短视频与高清直播的流媒体平台" },
+        { name: "Reddit", url: "https://www.reddit.com", desc: "由丰富兴趣主题圈子构成的全球热门网络社区与论坛" },
+        { name: "Medium", url: "https://medium.com", desc: "主打无广告排版与深度思想输出的高品质长文创作平台" },
+        { name: "Cloudflare", url: "https://www.cloudflare.com", desc: "提供全球网络安全防护、CDN加速及域名解析的前沿云服务商" },
+        { name: "TikTok抖音海外版", url: "https://www.tiktok.com", desc: "风靡全球的短视频音乐创作分享与流行文化发源地" },
+        { name: "Google", url: "https://www.google.com", desc: "全球领先的智能搜索引擎与海量数字生态服务入口" },
+        { name: "Instagram", url: "https://www.instagram.com", desc: "主打高颜值图片、生活瞬间分享与潮流时尚的风向标社区" },
+        { name: "Gmail", url: "https://mail.google.com", desc: "谷歌旗下安全高效、跨平台无缝连接的免费电子邮箱服务" },
+        { name: "谷歌地球", url: "https://earth.google.com", desc: "结合三维卫星图像与地理大数据的虚拟地球仪浏览系统" },
+        { name: "维基百科", url: "https://zh.wikipedia.org", desc: "由全球志愿者共同编纂的多语言自由开放网络百科全书" },
+        { name: "Discord", url: "https://discord.com", desc: "专为游戏玩家与兴趣部落打造的高清语音、视频与文字社群平台" },
+        { name: "whatismyipaddress", url: "https://whatismyipaddress.com", desc: "快速检测当前外网IP地址、地理位置及网络安全信息的工具网站" },
+        { name: "twitch", url: "https://www.twitch.tv", desc: "聚焦电子竞技赛事转播与游戏主播实况的全球互动直播平台" },
+        { name: "Z-Library", url: "https://z-library.sk", desc: "海量免费电子书与学术文献的全球数字图书馆资源库" },
+        { name: "ChatGPT", url: "https://chatgpt.com", desc: "OpenAI 旗下领跑全球的生成式人工智能对话与智能创作助手" },
+        { name: "Stack Overflow", url: "https://stackoverflow.com", desc: "全球程序员解决代码疑难杂症与技术讨论的高质量问答社区" },
+        { name: "Notion", url: "https://www.notion.so", desc: "融合笔记、知识库、项目管理与 AI 协作的无缝模块化工作空间" },
+        { name: "Figma", url: "https://www.figma.com", desc: "基于云端协同的现代化 UI/UX 界面设计与原型矢量绘制工具" },
+        { name: "Hugging Face", url: "https://huggingface.co", desc: "聚集开源大模型、数据集与 AI 应用示例的前沿 AI 开发者社区" },
+        { name: "Amazon", url: "https://www.amazon.com", desc: "全球领先的跨国综合电商购物门户与云计算基础设施提供商" },
+        { name: "Spotify", url: "https://open.spotify.com", desc: "拥有海量正版音乐、播客节目与精准个性化推荐的流媒体音乐平台" },
+        { name: "Netflix (网飞)", url: "https://www.netflix.com", desc: "主打自制高清美剧、电影与纪录片的全球知名订阅制流媒体平台" },
+        { name: "Pinterest", url: "https://www.pinterest.com", desc: "基于视觉图片瀑布流的创意灵感搜集、设计参考与生活方式发现社区" },
+        { name: "Steam", url: "https://store.steampowered.com", desc: "Valve 旗下涵盖PC游戏数字发售、社区讨论与创意工坊的庞大游戏平台" },
+        { name: "Epic Games Store", url: "https://store.epicgames.com", desc: "提供独占游戏大作、虚幻引擎生态与定期免费游戏发放的数字游戏商城" },
+        { name: "eBay", url: "https://www.ebay.com", desc: "涵盖全新与二手货品在线竞拍、个人与商家在线交易的全球C2C电商门户" },
+        { name: "AliExpress (速卖通)", url: "https://www.aliexpress.com", desc: "阿里巴巴旗下连接优质中国制造商品与全球消费者的跨境电商平台" },
+        { name: "Booking.com", url: "https://www.booking.com", desc: "提供全球酒店、民宿预订、租车及行程规划的一站式旅游度假服务商" },
+        { name: "Airbnb (爱彼迎)", url: "https://www.airbnb.com", desc: "主打独特特色民宿、短租公寓与当地特色深度体验的全球共享住宿平台" }
+      ]
+    },
+    {
+      name: "AI",
       icon: "🤖",
       links: [
-        { name: "ChatGPT", url: "https://chat.openai.com", desc: "OpenAI 对话与推理模型", icon: "https://chat.openai.com/favicon.ico" },
-        { name: "Claude", url: "https://claude.ai", desc: "Anthropic 深度写作与编程助手" },
-        { name: "Perplexity", url: "https://www.perplexity.ai", desc: "AI 实时联网搜索引擎" }
-      ]
-    },
-    {
-      name: "开发与部署",
-      icon: "💻",
-      links: [
-        { name: "GitHub", url: "https://github.com", desc: "全球最大代码托管与开源社区" },
-        { name: "Cloudflare", url: "https://dash.cloudflare.com", desc: "边缘计算、DNS 与 Pages 托管" },
-        { name: "Vercel", url: "https://vercel.com", desc: "前端自动化部署平台" }
-      ]
-    },
-    {
-      name: "设计灵感",
-      icon: "🎨",
-      links: [
-        { name: "Dribbble", url: "https://dribbble.com", desc: "全球顶尖 UI/UX 设计师作品集" },
-        { name: "Figma", url: "https://www.figma.com", desc: "在线协同界面设计工具" }
+        { name: "DeepSeek", url: "https://chat.deepseek.com", desc: "中国研发的大型语言模型平台" },
+        { name: "ChatGPT", url: "https://chatgpt.com", desc: "OpenAI推出的领先人工智能对话平台" },
+        { name: "谷歌 Gemini", url: "https://gemini.google.com", desc: "谷歌推出的人工智能助手" },
+        { name: "Bing AI", url: "https://www.bing.com/chat", desc: "微软 Bing 集成的人工智能助手" },
+        { name: "Claude", url: "https://claude.ai", desc: "Anthropic 推出的 AI 写作与对话助手" },
+        { name: "豆包", url: "https://www.doubao.com", desc: "字节跳动推出的智能 AI 助手，支持对话、写作、图片和多种 AI 能力" },
+        { name: "Kimi", url: "https://kimi.moonshot.cn", desc: "月之暗面推出的智能助手，擅长长文本处理、搜索和深度研究" },
+        { name: "通义千问", url: "https://tongyi.aliyun.com", desc: "阿里巴巴推出的大语言模型与 AI 助手平台" },
+        { name: "腾讯元宝", url: "https://yuanbao.tencent.com", desc: "腾讯推出的 AI 智能助手，支持联网搜索、文档分析和多种 AI 应用" },
+        { name: "文心一言", url: "https://yiyan.baidu.com", desc: "百度推出的生成式人工智能助手，具备对话、创作和知识问答能力" },
+        { name: "智谱清言", url: "https://chatglm.cn", desc: "智谱推出的 AI 智能助手，基于 GLM 系列大语言模型" },
+        { name: "讯飞星火", url: "https://xinghuo.xfyun.cn", desc: "科大讯飞推出的人工智能大模型平台，支持对话、写作、编程等功能" },
+        { name: "MiniMax", url: "https://www.minimaxi.com", desc: "MiniMax 推出的多模态人工智能平台，提供文本、语音、视频等 AI 能力" },
+        { name: "夸克 AI", url: "https://ai.quark.cn", desc: "夸克推出的 AI 助手，提供 AI 搜索、写作、总结和学习等功能" },
+        { name: "百小应", url: "https://ying.baichuan-ai.com", desc: "百川智能推出的 AI 助手，支持智能问答和多种内容创作能力" },
+        { name: "商量", url: "https://shangliang.cn/", desc: "中国移动推出的 AI 大模型智能助手平台" },
+        { name: "天工", url: "https://www.tiangong.cn", desc: "昆仑万维推出的 AI 智能助手，支持搜索、问答和内容创作" },
+        { name: "海螺 AI", url: "https://hailuoai.com", desc: "MiniMax 推出的 AI 创作平台，支持 AI 视频、图片和文本生成" },
+        { name: "可灵 AI", url: "https://klingai.kuaishou.com", desc: "快手推出的 AI 创作平台，专注于 AI 视频和图像生成" },
+        { name: "即梦 AI", url: "https://jimeng.jianying.com", desc: "字节跳动推出的 AI 创作平台，支持图片生成、视频生成和智能创作" },
+        { name: "通义万相", url: "https://tongyi.aliyun.com/wanxiang", desc: "阿里巴巴推出的 AI 创作平台，支持 AI 图片、视频等内容生成" },
+        { name: "腾讯混元", url: "https://hunyuan.tencent.com", desc: "腾讯推出的混元大模型平台，提供文本、图像和多模态 AI 能力" }
       ]
     }
   ]
