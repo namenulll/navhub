@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NavHub · 极简网址导航</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 配置 Tailwind 暗黑模式与自定义主题 -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- 引入 Google Fonts Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* 隐藏横向滚动条但保留滚动功能 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 平滑滚动 */
+    html {
+      scroll-behavior: smooth;
+    }
+    /* 卡片悬浮微动效 */
+    .nav-card {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .nav-card:hover {
+      transform: translateY(-3px);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-brand-500 selection:text-white">
+
+  <!-- 顶部导航栏 -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- 左侧 Brand Logo -->
+      <a href="#" onclick="resetSearchAndScroll(event)" class="flex items-center gap-2.5 group shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-400 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-bold text-base sm:text-lg tracking-tight leading-none">NavHub</span>
+          <span class="text-[11px] text-slate-400 dark:text-slate-500 font-medium mt-0.5 hidden sm:inline">极简效率导航</span>
+        </div>
+      </a>
+
+      <!-- 右侧功能按钮组 -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- 添加网址 -->
+        <button onclick="openLinkModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>添加网址</span>
+        </button>
+
+        <!-- 编辑模式切换 -->
+        <button id="editModeBtn" onclick="toggleEditMode()" title="开启/关闭编辑与分类管理模式" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+          </svg>
+          <span class="hidden md:inline" id="editModeText">编辑模式</span>
+        </button>
+
+        <!-- 数据备份与同步 -->
+        <button onclick="openBackupModal()" title="导入/导出 JSON 备份或重置数据" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 text-slate-600 dark:text-slate-300 transition-colors">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+          </svg>
+        </button>
+
+        <!-- 日间/夜间主题切换 -->
+        <button onclick="toggleTheme()" title="切换日间/暗黑模式" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 text-slate-600 dark:text-slate-300 transition-colors">
+          <!-- 太阳图标（暗黑模式显示） -->
+          <svg class="w-4 h-4 sm:w-5 sm:h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+          <!-- 月亮图标（浅色模式显示） -->
+          <svg class="w-4 h-4 sm:w-5 sm:h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 聚合搜索区 -->
+  <section class="pt-8 pb-6 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full">
+    <!-- 搜索引擎切换标签 -->
+    <div id="engineTabs" class="flex items-center justify-center flex-wrap gap-1.5 mb-3">
+      <!-- 由 JS 动态渲染搜索引擎选项 -->
+    </div>
+
+    <!-- 搜索框主体 -->
+    <form id="searchForm" onsubmit="handleSearchSubmit(event)" class="relative group">
+      <div class="flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm focus-within:ring-2 focus-within:ring-brand-500/40 focus-within:border-brand-500 transition-all overflow-hidden">
+        <!-- 左侧搜索图标 -->
+        <div class="pl-4 pr-2 text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+        </div>
+
+        <!-- 输入框 -->
+        <input
+          id="searchInput"
+          type="text"
+          autocomplete="off"
+          placeholder="输入关键词回车直达搜索，或实时筛选下方书签..."
+          oninput="handleSearchInput(this.value)"
+          class="w-full py-3.5 px-2 bg-transparent text-sm sm:text-base text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
+        />
+
+        <!-- 清除按钮与快捷键提示 -->
+        <div class="flex items-center gap-2 pr-3">
+          <button
+            type="button"
+            id="clearSearchBtn"
+            onclick="clearSearch()"
+            class="hidden p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            title="清空输入"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+          <kbd class="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-medium text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md">
+            /
+          </kbd>
+          <button
+            type="submit"
+            id="searchSubmitBtn"
+            class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-brand-600 hover:bg-slate-800 dark:hover:bg-brand-700 text-white text-xs sm:text-sm font-medium transition-colors shrink-0"
+          >
+            搜索
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- 实时搜索状态提示栏 -->
+    <div id="searchStatus" class="hidden mt-2.5 text-center text-xs text-slate-500 dark:text-slate-400"></div>
+  </section>
+
+  <!-- 顶部粘性分类导航锚点栏 -->
+  <div class="sticky top-16 z-30 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3">
+      <nav id="categoryNav" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1">
+        <!-- 由 JS 动态渲染分类锚点按钮 -->
+      </nav>
+
+      <!-- 新增分类按钮（在编辑模式下高亮显示，平时也可快捷添加） -->
+      <button
+        onclick="openCategoryModal()"
+        class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border border-dashed border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-brand-500 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span>新分类</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 主体书签卡片区域 -->
+  <main id="mainContent" class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-10">
+    <!-- 由 JS 动态渲染各个分类及其下属网址卡片 -->
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="border-t border-slate-200/80 dark:border-slate-800/80 py-6 px-4 text-center text-xs text-slate-400 dark:text-slate-500">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p>NavHub · 极简纯静态个人网址导航，所有数据均安全保存在您的浏览器本地。</p>
+      <div class="flex items-center gap-4">
+        <button onclick="openBackupModal()" class="hover:text-slate-600 dark:hover:text-slate-300 underline underline-offset-2">备份 / 迁移配置</button>
+        <span>快捷键：<kbd class="px-1.5 py-0.5 bg-slate-200/70 dark:bg-slate-800 rounded">/</kbd> 或 <kbd class="px-1.5 py-0.5 bg-slate-200/70 dark:bg-slate-800 rounded">⌘K</kbd> 搜索</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== 弹窗 1：新增 / 编辑网址 ==================== -->
+  <div id="linkModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden transform transition-all">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="linkModalTitle" class="font-semibold text-base">添加新网址</h3>
+        <button onclick="closeModal('linkModal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="linkForm" onsubmit="saveLink(event)" class="p-6 space-y-4">
+        <input type="hidden" id="editLinkId" />
+        <input type="hidden" id="editLinkOldCategoryId" />
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">所属分类 <span class="text-rose-500">*</span></label>
+          <select id="linkCategorySelect" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">网站名称 <span class="text-rose-500">*</span></label>
+          <input id="linkTitleInput" type="text" required placeholder="例如：GitHub" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">网址 URL <span class="text-rose-500">*</span></label>
+          <input id="linkUrlInput" type="text" required placeholder="例如：github.com 或 https://github.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">一句话简介</label>
+          <input id="linkDescInput" type="text" placeholder="简短描述网站用途（可选）" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeModal('linkModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition-colors">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 2：新增 / 重命名分类 ==================== -->
+  <div id="categoryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="categoryModalTitle" class="font-semibold text-base">新增分类</h3>
+        <button onclick="closeModal('categoryModal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form onsubmit="saveCategory(event)" class="p-6 space-y-4">
+        <input type="hidden" id="editCategoryId" />
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">分类名称 <span class="text-rose-500">*</span></label>
+          <input id="categoryNameInput" type="text" required placeholder="例如：效率办公" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">分类图标 (Emoji)</label>
+          <input id="categoryIconInput" type="text" placeholder="例如：🚀" maxlength="4" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeModal('categoryModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition-colors">确定</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 3：数据导入 / 导出 / 重置 ==================== -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-semibold text-base">数据备份与同步</h3>
+        <button onclick="closeModal('backupModal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-5">
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          所有导航配置均存储在您的浏览器 <code class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded">localStorage</code> 中。您可以导出 JSON 进行跨设备备份，或替换源码中的 <code class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded">DEFAULT_DATA</code> 后推送至 GitHub / Cloudflare 实现云端默认同步。
+        </p>
+
+        <!-- 导出操作 -->
+        <div class="flex flex-wrap gap-2.5">
+          <button onclick="exportJsonFile()" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            <span>下载 JSON 备份</span>
+          </button>
+          <button onclick="copyJsonToClipboard()" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+            </svg>
+            <span>复制 JSON 配置</span>
+          </button>
+        </div>
+
+        <!-- 导入操作 -->
+        <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-medium text-slate-600 dark:text-slate-400">导入 JSON 配置（粘贴内容或选择文件）</label>
+            <label class="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline cursor-pointer">
+              选择文件导入
+              <input type="file" accept=".json" onchange="importJsonFile(event)" class="hidden" />
+            </label>
+          </div>
+          <textarea id="importJsonTextarea" rows="4" placeholder='在此粘贴导出的 JSON 数据...' class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+          <button onclick="importJsonFromText()" class="w-full py-2 rounded-xl text-sm font-medium bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white transition-colors">
+            覆盖导入上方 JSON
+          </button>
+        </div>
+
+        <!-- 重置为默认数据 -->
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <span class="text-xs text-slate-400">恢复初始预设导航列表</span>
+          <div id="resetConfirmGroup">
+            <button onclick="showResetConfirm()" class="px-3 py-1.5 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-rose-200 dark:border-rose-900/50 transition-colors">
+              重置为默认数据
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 4：自定义删除确认框（替代原生 confirm） ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+      <h3 id="confirmTitle" class="font-semibold text-base">确认操作</h3>
+      <p id="confirmMessage" class="text-sm text-slate-500 dark:text-slate-400"></p>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button onclick="closeModal('confirmModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">取消</button>
+        <button id="confirmActionBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white transition-colors">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全局轻提示 Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div id="toastInner" class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-medium shadow-lg flex items-center gap-2">
+      <span id="toastMessage">提示信息</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. 预设导航数据 (DEFAULT_DATA)
+     * 可直接修改此处内容后部署到 GitHub Pages / Cloudflare Workers 作为默认配置
+     * ============================================================================
+     */
+    const DEFAULT_DATA = [
+      {
+        id: 'cat-recommend',
+        name: '常用推荐',
+        icon: '🔥',
+        links: [
+          { id: 'l-1', title: 'Google', url: 'https://www.google.com', desc: '全球最大的搜索引擎与生产力生态' },
+          { id: 'l-2', title: 'GitHub', url: 'https://github.com', desc: '全球最大的开源代码托管与协作平台' },
+          { id: 'l-3', title: 'ChatGPT', url: 'https://chatgpt.com', desc: 'OpenAI 旗下强大的通用人工智能助手' },
+          { id: 'l-4', title: 'Claude', url: 'https://claude.ai', desc: 'Anthropic 出品，擅长深度推理与编程' },
+          { id: 'l-5', title: 'Bilibili', url: 'https://www.bilibili.com', desc: '国内知名的视频弹幕与学习创作社区' },
+          { id: 'l-6', title: 'YouTube', url: 'https://www.youtube.com', desc: '全球最大的视频分享与科技教程宝库' },
+          { id: 'l-7', title: 'X (Twitter)', url: 'https://x.com', desc: '实时追踪全球前沿资讯与开发者动态' },
+          { id: 'l-8', title: 'V2EX', url: 'https://www.v2ex.com', desc: '创意工作者与程序员的活跃技术社区' }
+        ]
+      },
+      {
+        id: 'cat-ai',
+        name: 'AI 工具',
+        icon: '🤖',
+        links: [
+          { id: 'l-9', title: 'DeepSeek', url: 'https://chat.deepseek.com', desc: '国产开源高性能大语言模型对话平台' },
+          { id: 'l-10', title: 'Perplexity', url: 'https://www.perplexity.ai', desc: '基于实时联网检索的 AI 答案搜索引擎' },
+          { id: 'l-11', title: 'Midjourney', url: 'https://www.midjourney.com', desc: '业界领先的 AI 艺术与图像生成工具' },
+          { id: 'l-12', title: 'Suno', url: 'https://suno.com', desc: '输入提示词即可生成完整人声歌曲的 AI' },
+          { id: 'l-13', title: 'Hugging Face', url: 'https://huggingface.co', desc: '开源机器学习模型与数据集托管社区' },
+          { id: 'l-14', title: 'Kimi', url: 'https://kimi.moonshot.cn', desc: '月之暗面出品，支持超长上下文阅读分析' }
+        ]
+      },
+      {
+        id: 'cat-dev',
+        name: '开发与部署',
+        icon: '💻',
+        links: [
+          { id: 'l-15', title: 'Cloudflare', url: 'https://dash.cloudflare.com', desc: '全球 CDN 加速、域名解析与边缘计算平台' },
+          { id: 'l-16', title: 'Vercel', url: 'https://vercel.com', desc: '前端项目与全栈应用极速零配置部署平台' },
+          { id: 'l-17', title: 'MDN Web Docs', url: 'https://developer.mozilla.org', desc: '最权威的 HTML / CSS / JavaScript 开发者文档' },
+          { id: 'l-18', title: 'Can I Use', url: 'https://caniuse.com', desc: '查询现代前端 API 在各大浏览器中的兼容性' },
+          { id: 'l-19', title: 'Docker Hub', url: 'https://hub.docker.com', desc: '官方容器镜像仓库与云原生应用分发中心' },
+          { id: 'l-20', title: 'Stack Overflow', url: 'https://stackoverflow.com', desc: '全球程序员遇到 Bug 时的首选问答社区' }
+        ]
+      },
+      {
+        id: 'cat-design',
+        name: '设计与灵感',
+        icon: '🎨',
+        links: [
+          { id: 'l-21', title: 'Figma', url: 'https://www.figma.com', desc: '现代团队实时协作的云端 UI/UX 设计工具' },
+          { id: 'l-22', title: 'Dribbble', url: 'https://dribbble.com', desc: '全球顶尖设计师作品展示与视觉灵感库' },
+          { id: 'l-23', title: 'Pinterest', url: 'https://www.pinterest.com', desc: '海量创意图片瀑布流与设计情绪板收集' },
+          { id: 'l-24', title: 'Unsplash', url: 'https://unsplash.com', desc: '高质量免费无版权商用高清摄影图库' },
+          { id: 'l-25', title: 'Iconfont', url: 'https://www.iconfont.cn', desc: '阿里妈妈出品的矢量图标管理与下载平台' },
+          { id: 'l-26', title: 'Tailwind CSS', url: 'https://tailwindcss.com', desc: '实用优先的现代化原子类 CSS 框架文档' }
+        ]
+      },
+      {
+        id: 'cat-tools',
+        name: '实用工具',
+        icon: '🛠️',
+        links: [
+          { id: 'l-27', title: 'TinyPNG', url: 'https://tinypng.com', desc: '智能无损压缩 PNG 与 JPEG 图片体积' },
+          { id: 'l-28', title: 'Convertio', url: 'https://convertio.co/zh/', desc: '支持 300+ 种格式的在线全能文件转换器' },
+          { id: 'l-29', title: 'DeepL 翻译', url: 'https://www.deepl.com/translator', desc: '公认译文最自然地道的多语言 AI 翻译器' },
+          { id: 'l-30', title: 'Temp Mail', url: 'https://temp-mail.org', desc: '一键生成临时一次性邮箱，防垃圾邮件骚扰' },
+          { id: 'l-31', title: 'Regex101', url: 'https://regex101.com', desc: '在线正则表达式实时调试与语法解析工具' },
+          { id: 'l-32', title: 'Speedtest', url: 'https://www.speedtest.net', desc: '全球权威的网络带宽与延迟测速服务' }
+        ]
+      },
+      {
+        id: 'cat-fun',
+        name: '摸鱼娱乐',
+        icon: '☕',
+        links: [
+          { id: 'l-33', title: '豆瓣', url: 'https://www.douban.com', desc: '电影、书籍、音乐评分与兴趣小组社区' },
+          { id: 'l-34', title: '知乎', url: 'https://www.zhihu.com', desc: '中文互联网高质量问答与深度专栏平台' },
+          { id: 'l-35', title: '微博', url: 'https://weibo.com', desc: '随时随地发现新鲜事与社会热点榜' },
+          { id: 'l-36', title: 'Reddit', url: 'https://www.reddit.com', desc: '汇聚全球各类垂直兴趣 Subreddit 的讨论区' },
+          { id: 'l-37', title: 'Steam', url: 'https://store.steampowered.com', desc: '全球最大的综合性 PC 数字游戏发行平台' },
+          { id: 'l-38', title: '少数派', url: 'https://sspai.com', desc: '发现优质数字生活与效率软件的科技媒体' }
+        ]
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * 2. 搜索引擎配置
+     * ============================================================================
+     */
+    const SEARCH_ENGINES = [
+      { id: 'google', name: 'Google', url: 'https://www.google.com/search?q=', placeholder: 'Google 搜索，或实时过滤下方书签...' },
+      { id: 'bing', name: 'Bing', url: 'https://www.bing.com/search?q=', placeholder: '必应搜索，或实时过滤下方书签...' },
+      { id: 'baidu', name: '百度', url: 'https://www.baidu.com/s?wd=', placeholder: '百度一下，或实时过滤下方书签...' },
+      { id: 'github', name: 'GitHub', url: 'https://github.com/search?q=', placeholder: '搜索 GitHub 开源仓库...' },
+      { id: 'bilibili', name: 'B站', url: 'https://search.bilibili.com/all?keyword=', placeholder: '搜索 Bilibili 视频与 UP 主...' },
+      { id: 'local', name: '仅站内筛选', url: '', placeholder: '实时检索本地收藏的网址名称、域名或简介...' }
+    ];
+
+    // 本地存储键名
+    const STORAGE_KEYS = {
+      DATA: 'navhub_bookmarks_v1',
+      THEME: 'navhub_theme_v1',
+      ENGINE: 'navhub_engine_v1'
+    };
+
+    // 应用运行状态
+    let state = {
+      categories: [],
+      currentEngine: 'google',
+      searchQuery: '',
+      editMode: false,
+      activeCategoryId: ''
+    };
+
+    // 兜底头像渐变色板
+    const AVATAR_COLORS = [
+      'from-blue-500 to-indigo-600',
+      'from-emerald-500 to-teal-600',
+      'from-violet-500 to-purple-600',
+      'from-amber-500 to-orange-600',
+      'from-rose-500 to-pink-600',
+      'from-cyan-500 to-sky-600'
+    ];
+
+    /**
+     * ============================================================================
+     * 3. 初始化与主题管理
+     * ============================================================================
+     */
+    function initApp() {
+      initTheme();
+      loadData();
+      loadEngine();
+      renderEngineTabs();
+      renderCategoryNav();
+      renderMainContent();
+      bindGlobalShortcuts();
+      setupScrollSpy();
+    }
+
+    // 初始化主题：优先读取本地偏好，否则自动跟随系统
+    function initTheme() {
+      const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    // 切换日间 / 夜间模式
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+      showToast(isDark ? '已切换至深邃暗黑模式' : '已切换至清新日间模式');
+    }
+
+    // 加载本地书签数据
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.DATA);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.categories = parsed;
+            state.activeCategoryId = parsed[0].id;
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('读取本地书签数据失败:', err);
+      }
+      state.categories = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      state.activeCategoryId = state.categories[0]?.id || '';
+      saveDataToStorage();
+    }
+
+    function saveDataToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(state.categories));
+      } catch (err) {
+        showToast('本地存储空间不足，保存失败');
+      }
+    }
+
+    function loadEngine() {
+      const saved = localStorage.getItem(STORAGE_KEYS.ENGINE);
+      if (saved && SEARCH_ENGINES.some(e => e.id === saved)) {
+        state.currentEngine = saved;
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 4. 聚合搜索与站内过滤逻辑
+     * ============================================================================
+     */
+    function renderEngineTabs() {
+      const container = document.getElementById('engineTabs');
+      container.innerHTML = SEARCH_ENGINES.map(engine => {
+        const isActive = engine.id === state.currentEngine;
+        return `
+          <button
+            type="button"
+            onclick="selectEngine('${engine.id}')"
+            class="px-3 py-1 rounded-xl text-xs font-medium transition-all ${
+              isActive
+                ? 'bg-slate-900 text-white dark:bg-brand-600 dark:text-white shadow-sm'
+                : 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/70'
+            }"
+          >
+            ${engine.name}
+          </button>
+        `;
+      }).join('');
+
+      const activeObj = SEARCH_ENGINES.find(e => e.id === state.currentEngine) || SEARCH_ENGINES[0];
+      const input = document.getElementById('searchInput');
+      const submitBtn = document.getElementById('searchSubmitBtn');
+      input.placeholder = activeObj.placeholder;
+      submitBtn.textContent = activeObj.id === 'local' ? '筛选' : activeObj.name;
+    }
+
+    function selectEngine(engineId) {
+      state.currentEngine = engineId;
+      localStorage.setItem(STORAGE_KEYS.ENGINE, engineId);
+      renderEngineTabs();
+      document.getElementById('searchInput').focus();
+    }
+
+    function handleSearchInput(val) {
+      state.searchQuery = val.trim();
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (state.searchQuery) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      renderMainContent();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('searchInput');
+      input.value = '';
+      handleSearchInput('');
+      input.focus();
+    }
+
+    function resetSearchAndScroll(e) {
+      if (e) e.preventDefault();
+      clearSearch();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleSearchSubmit(e) {
+      e.preventDefault();
+      const query = state.searchQuery;
+      const engine = SEARCH_ENGINES.find(item => item.id === state.currentEngine);
+      if (!engine || engine.id === 'local') {
+        renderMainContent();
+        return;
+      }
+      if (!query) {
+        document.getElementById('searchInput').focus();
+        return;
+      }
+      window.open(engine.url + encodeURIComponent(query), '_blank', 'noopener,noreferrer');
+    }
+
+    /**
+     * ============================================================================
+     * 5. 分类导航与主卡片网格渲染
+     * ============================================================================
+     */
+    function renderCategoryNav() {
+      const nav = document.getElementById('categoryNav');
+      nav.innerHTML = state.categories.map(cat => {
+        const isActive = cat.id === state.activeCategoryId;
+        return `
+          <a
+            href="#${cat.id}"
+            data-cat-id="${cat.id}"
+            onclick="scrollToCategory(event, '${cat.id}')"
+            class="cat-anchor shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all ${
+              isActive
+                ? 'bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200'
+            }"
+          >
+            <span>${escapeHtml(cat.icon || '📁')}</span>
+            <span>${escapeHtml(cat.name)}</span>
+            <span class="text-[11px] opacity-60">${cat.links.length}</span>
+          </a>
+        `;
+      }).join('');
+    }
+
+    function scrollToCategory(e, catId) {
+      e.preventDefault();
+      state.activeCategoryId = catId;
+      updateActiveCategoryPill(catId);
+      const target = document.getElementById(catId);
+      if (target) {
+        const offset = 130; // 避开双层粘性顶栏
+        const top = target.getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo({ top, behavior: 'smooth' });
+      }
+    }
+
+    function updateActiveCategoryPill(catId) {
+      document.querySelectorAll('.cat-anchor').forEach(el => {
+        if (el.dataset.catId === catId) {
+          el.className = 'cat-anchor shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 font-semibold';
+        } else {
+          el.className = 'cat-anchor shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200';
+        }
+      });
+    }
+
+    // 滚动监听高亮当前所在分类
+    function setupScrollSpy() {
+      let ticking = false;
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          window.requestAnimationFrame(() => {
+            const sections = document.querySelectorAll('section[data-category-section]');
+            let currentId = state.categories[0]?.id || '';
+            for (const sec of sections) {
+              const rect = sec.getBoundingClientRect();
+              if (rect.top <= 165) {
+                currentId = sec.id;
+              }
+            }
+            if (currentId && currentId !== state.activeCategoryId) {
+              state.activeCategoryId = currentId;
+              updateActiveCategoryPill(currentId);
+            }
+            ticking = false;
+          });
+          ticking = true;
+        }
+      }, { passive: true });
+    }
+
+    // 高亮匹配关键字辅助函数
+    function highlightMatch(text, query) {
+      const safeText = escapeHtml(text || '');
+      if (!query) return safeText;
+      const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(${escapedQuery})`, 'gi');
+      return safeText.replace(regex, '<mark class="bg-amber-200 dark:bg-amber-500/40 text-slate-900 dark:text-white rounded px-0.5">$1</mark>');
+    }
+
+    // 获取站点 Favicon URL（使用高可用图标服务 + 兜底首字母）
+    function getFaviconUrl(url) {
+      try {
+        const domain = new URL(url).hostname;
+        return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+      } catch {
+        return '';
+      }
+    }
+
+    // 获取稳定的首字母头像背景色
+    function getAvatarGradient(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = str.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+    }
+
+    // 渲染所有分类与网址卡片
+    function renderMainContent() {
+      const main = document.getElementById('mainContent');
+      const statusEl = document.getElementById('searchStatus');
+      const query = state.searchQuery.toLowerCase();
+
+      let totalMatched = 0;
+      const sectionsHtml = state.categories.map(cat => {
+        const filteredLinks = query
+          ? cat.links.filter(link =>
+              link.title.toLowerCase().includes(query) ||
+              link.url.toLowerCase().includes(query) ||
+              (link.desc && link.desc.toLowerCase().includes(query))
+            )
+          : cat.links;
+
+        totalMatched += filteredLinks.length;
+
+        // 搜索状态下如果该分类无匹配项且非编辑模式，则隐藏该分类
+        if (query && filteredLinks.length === 0) {
+          return '';
+        }
+
+        const cardsHtml = filteredLinks.map(link => {
+          const favicon = getFaviconUrl(link.url);
+          const initial = (link.title.trim()[0] || '?').toUpperCase();
+          const gradient = getAvatarGradient(link.title);
+          const displayDomain = link.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+
+          return `
+            <div class="nav-card group relative bg-white dark:bg-slate-900/90 border ${
+              state.editMode
+                ? 'border-brand-300 dark:border-brand-700/70'
+                : 'border-slate-200/80 dark:border-slate-800/90 hover:border-brand-400/70 dark:hover:border-brand-500/60'
+            } rounded-2xl p-4 shadow-sm hover:shadow-md flex items-start gap-3.5">
+              
+              <!-- 卡片整卡跳转热区 -->
+              <a
+                href="${escapeHtml(link.url)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex items-start gap-3.5 flex-1 min-w-0 focus:outline-none"
+              >
+                <!-- 网站图标（带首字母彩色圆形兜底） -->
+                <div class="relative w-10 h-10 rounded-xl shrink-0 overflow-hidden bg-slate-100 dark:bg-slate-800 flex items-center justify-center border border-slate-100 dark:border-slate-700/60">
+                  <div class="w-full h-full bg-gradient-to-br ${gradient} text-white font-bold text-base flex items-center justify-center">
+                    ${escapeHtml(initial)}
+                  </div>
+                  ${
+                    favicon
+                      ? `<img
+                          src="${favicon}"
+                          alt=""
+                          loading="lazy"
+                          onload="if(this.naturalWidth<=16 && this.naturalHeight<=16){this.style.display='none'}"
+                          onerror="this.style.display='none'"
+                          class="absolute inset-0 w-full h-full object-contain p-1.5 bg-white dark:bg-slate-800"
+                        />`
+                      : ''
+                  }
+                </div>
+
+                <!-- 网站名称与简介 -->
+                <div class="flex-1 min-w-0 pr-6">
+                  <div class="flex items-center gap-1.5">
+                    <h3 class="font-semibold text-sm text-slate-800 dark:text-slate-100 truncate group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                      ${highlightMatch(link.title, state.searchQuery)}
+                    </h3>
+                  </div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mt-1">
+                    ${link.desc ? highlightMatch(link.desc, state.searchQuery) : highlightMatch(displayDomain, state.searchQuery)}
+                  </p>
+                </div>
+              </a>
+
+              <!-- 右上角悬浮操作按钮组（复制链接 / 编辑 / 删除） -->
+              <div class="absolute top-2.5 right-2.5 flex items-center gap-1 ${
+                state.editMode ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
+              } transition-opacity bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm px-1 py-0.5 rounded-lg border border-slate-200/80 dark:border-slate-700/80 shadow-sm">
+                <button
+                  type="button"
+                  onclick="copyUrl('${escapeAttr(link.url)}')"
+                  title="复制网址链接"
+                  class="p-1 text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 rounded transition-colors"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onclick="openLinkModal('${cat.id}', '${link.id}')"
+                  title="编辑网址"
+                  class="p-1 text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 rounded transition-colors"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onclick="confirmDeleteLink('${cat.id}', '${link.id}', '${escapeAttr(link.title)}')"
+                  title="删除网址"
+                  class="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded transition-colors"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <section id="${cat.id}" data-category-section class="scroll-mt-32">
+            <!-- 分类标题栏 -->
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">${escapeHtml(cat.icon || '📁')}</span>
+                <h2 class="font-bold text-base sm:text-lg tracking-tight text-slate-800 dark:text-slate-100">
+                  ${escapeHtml(cat.name)}
+                </h2>
+                <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                  ${filteredLinks.length}
+                </span>
+              </div>
+
+              <!-- 分类操作按钮（快捷添加网址 / 重命名 / 删除分类） -->
+              <div class="flex items-center gap-1.5">
+                <button
+                  onclick="openLinkModal('${cat.id}')"
+                  title="在此分类下添加网址"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                  </svg>
+                  <span class="hidden sm:inline">添加</span>
+                </button>
+                ${
+                  state.editMode
+                    ? `
+                      <button
+                        onclick="openCategoryModal('${cat.id}')"
+                        title="重命名分类"
+                        class="px-2.5 py-1 rounded-lg text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors"
+                      >
+                        重命名
+                      </button>
+                      <button
+                        onclick="confirmDeleteCategory('${cat.id}', '${escapeAttr(cat.name)}')"
+                        title="删除整个分类"
+                        class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors"
+                      >
+                        删除分类
+                      </button>
+                    `
+                    : ''
+                }
+              </div>
+            </div>
+
+            <!-- 响应式网格卡片容器 -->
+            ${
+              filteredLinks.length > 0
+                ? `<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">${cardsHtml}</div>`
+                : `<div class="py-8 text-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 text-xs text-slate-400">
+                    该分类下暂无网址，点击右上角「添加」创建一个吧
+                  </div>`
+            }
+          </section>
+        `;
+      }).join('');
+
+      // 搜索状态与空结果处理
+      if (query) {
+        statusEl.classList.remove('hidden');
+        statusEl.innerHTML = `在本地导航中找到 <strong class="text-brand-600 dark:text-brand-400">${totalMatched}</strong> 个与 “${escapeHtml(state.searchQuery)}” 相关的书签（按 <kbd class="px-1 py-0.5 bg-slate-200 dark:bg-slate-800 rounded">Enter</kbd> 可直接使用外部搜索引擎）`;
+      } else {
+        statusEl.classList.add('hidden');
+      }
+
+      if (query && totalMatched === 0) {
+        main.innerHTML = `
+          <div class="py-16 text-center space-y-3">
+            <div class="text-4xl">🔍</div>
+            <p class="text-sm font-medium text-slate-600 dark:text-slate-300">未在本地书签中找到匹配 “${escapeHtml(state.searchQuery)}” 的网址</p>
+            <p class="text-xs text-slate-400">您可以直接按回车键使用上方选中的搜索引擎进行全网搜索</p>
+            <button onclick="clearSearch()" class="mt-2 px-4 py-2 rounded-xl text-xs font-medium bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors">
+              清空筛选条件
+            </button>
+          </div>
+        `;
+      } else {
+        main.innerHTML = sectionsHtml;
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 6. 网址与分类的增删改查 (CRUD)
+     * ============================================================================
+     */
+    function toggleEditMode() {
+      state.editMode = !state.editMode;
+      const btn = document.getElementById('editModeBtn');
+      const text = document.getElementById('editModeText');
+      if (state.editMode) {
+        btn.classList.add('ring-2', 'ring-brand-500', 'bg-brand-50', 'dark:bg-brand-950/40', 'text-brand-600', 'dark:text-brand-400');
+        text.textContent = '退出编辑';
+        showToast('已进入编辑模式：可直接管理分类与卡片');
+      } else {
+        btn.classList.remove('ring-2', 'ring-brand-500', 'bg-brand-50', 'dark:bg-brand-950/40', 'text-brand-600', 'dark:text-brand-400');
+        text.textContent = '编辑模式';
+      }
+      renderMainContent();
+    }
+
+    // 打开新增/编辑网址弹窗
+    function openLinkModal(categoryId = '', linkId = '') {
+      if (state.categories.length === 0) {
+        showToast('请先创建一个分类');
+        openCategoryModal();
+        return;
+      }
+
+      const select = document.getElementById('linkCategorySelect');
+      select.innerHTML = state.categories
+        .map(c => `<option value="${c.id}">${escapeHtml(c.icon || '📁')} ${escapeHtml(c.name)}</option>`)
+        .join('');
+
+      const titleEl = document.getElementById('linkModalTitle');
+      const editIdInput = document.getElementById('editLinkId');
+      const oldCatInput = document.getElementById('editLinkOldCategoryId');
+      const nameInput = document.getElementById('linkTitleInput');
+      const urlInput = document.getElementById('linkUrlInput');
+      const descInput = document.getElementById('linkDescInput');
+
+      if (linkId && categoryId) {
+        const cat = state.categories.find(c => c.id === categoryId);
+        const link = cat?.links.find(l => l.id === linkId);
+        if (link) {
+          titleEl.textContent = '编辑网址';
+          editIdInput.value = link.id;
+          oldCatInput.value = categoryId;
+          select.value = categoryId;
+          nameInput.value = link.title;
+          urlInput.value = link.url;
+          descInput.value = link.desc || '';
+        }
+      } else {
+        titleEl.textContent = '添加新网址';
+        editIdInput.value = '';
+        oldCatInput.value = '';
+        select.value = categoryId || state.categories[0].id;
+        nameInput.value = '';
+        urlInput.value = '';
+        descInput.value = '';
+      }
+
+      openModal('linkModal');
+      setTimeout(() => nameInput.focus(), 50);
+    }
+
+    // 保存网址（自动补全 https://）
+    function saveLink(e) {
+      e.preventDefault();
+      const targetCatId = document.getElementById('linkCategorySelect').value;
+      const editLinkId = document.getElementById('editLinkId').value;
+      const oldCatId = document.getElementById('editLinkOldCategoryId').value;
+      const title = document.getElementById('linkTitleInput').value.trim();
+      let url = document.getElementById('linkUrlInput').value.trim();
+      const desc = document.getElementById('linkDescInput').value.trim();
+
+      if (!title || !url) return;
+
+      // 自动补全协议头
+      if (!/^https?:\/\//i.test(url)) {
+        url = 'https://' + url;
+      }
+
+      const targetCat = state.categories.find(c => c.id === targetCatId);
+      if (!targetCat) return;
+
+      if (editLinkId) {
+        // 编辑现有网址
+        const oldCat = state.categories.find(c => c.id === oldCatId);
+        if (oldCatId === targetCatId) {
+          const link = targetCat.links.find(l => l.id === editLinkId);
+          if (link) {
+            link.title = title;
+            link.url = url;
+            link.desc = desc;
+          }
+        } else {
+          // 跨分类移动
+          if (oldCat) {
+            oldCat.links = oldCat.links.filter(l => l.id !== editLinkId);
+          }
+          targetCat.links.push({ id: editLinkId, title, url, desc });
+        }
+        showToast('网址已更新');
+      } else {
+        // 新增网址
+        targetCat.links.push({
+          id: 'link-' + Date.now(),
+          title,
+          url,
+          desc
+        });
+        showToast('已添加新网址');
+      }
+
+      saveDataToStorage();
+      renderCategoryNav();
+      renderMainContent();
+      closeModal('linkModal');
+    }
+
+    // 确认删除网址
+    function confirmDeleteLink(categoryId, linkId, linkTitle) {
+      openConfirm(
+        '删除网址',
+        `确定要删除 “${linkTitle}” 吗？此操作无法撤销。`,
+        () => {
+          const cat = state.categories.find(c => c.id === categoryId);
+          if (cat) {
+            cat.links = cat.links.filter(l => l.id !== linkId);
+            saveDataToStorage();
+            renderCategoryNav();
+            renderMainContent();
+            showToast('已删除网址');
+          }
+        }
+      );
+    }
+
+    // 打开新增/重命名分类弹窗
+    function openCategoryModal(categoryId = '') {
+      const titleEl = document.getElementById('categoryModalTitle');
+      const idInput = document.getElementById('editCategoryId');
+      const nameInput = document.getElementById('categoryNameInput');
+      const iconInput = document.getElementById('categoryIconInput');
+
+      if (categoryId) {
+        const cat = state.categories.find(c => c.id === categoryId);
+        if (cat) {
+          titleEl.textContent = '重命名分类';
+          idInput.value = cat.id;
+          nameInput.value = cat.name;
+          iconInput.value = cat.icon || '📁';
+        }
+      } else {
+        titleEl.textContent = '新增分类';
+        idInput.value = '';
+        nameInput.value = '';
+        iconInput.value = '📌';
+      }
+
+      openModal('categoryModal');
+      setTimeout(() => nameInput.focus(), 50);
+    }
+
+    function saveCategory(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editCategoryId').value;
+      const name = document.getElementById('categoryNameInput').value.trim();
+      const icon = document.getElementById('categoryIconInput').value.trim() || '📁';
+
+      if (!name) return;
+
+      if (editId) {
+        const cat = state.categories.find(c => c.id === editId);
+        if (cat) {
+          cat.name = name;
+          cat.icon = icon;
+          showToast('分类已更新');
+        }
+      } else {
+        const newId = 'cat-' + Date.now();
+        state.categories.push({
+          id: newId,
+          name,
+          icon,
+          links: []
+        });
+        state.activeCategoryId = newId;
+        showToast('已新增分类');
+      }
+
+      saveDataToStorage();
+      renderCategoryNav();
+      renderMainContent();
+      closeModal('categoryModal');
+    }
+
+    function confirmDeleteCategory(categoryId, categoryName) {
+      openConfirm(
+        '删除分类',
+        `确定要删除分类 “${categoryName}” 及其包含的所有网址吗？`,
+        () => {
+          state.categories = state.categories.filter(c => c.id !== categoryId);
+          if (state.activeCategoryId === categoryId) {
+            state.activeCategoryId = state.categories[0]?.id || '';
+          }
+          saveDataToStorage();
+          renderCategoryNav();
+          renderMainContent();
+          showToast('分类已删除');
+        }
+      );
+    }
+
+    /**
+     * ============================================================================
+     * 7. JSON 备份导出、导入与重置
+     * ============================================================================
+     */
+    function openBackupModal() {
+      document.getElementById('importJsonTextarea').value = '';
+      // 重置确认按钮状态恢复
+      document.getElementById('resetConfirmGroup').innerHTML = `
+        <button onclick="showResetConfirm()" class="px-3 py-1.5 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-rose-200 dark:border-rose-900/50 transition-colors">
+          重置为默认数据
+        </button>
+      `;
+      openModal('backupModal');
+    }
+
+    function exportJsonFile() {
+      const jsonStr = JSON.stringify(state.categories, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `navhub-backup-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已下载 JSON 备份文件');
+    }
+
+    function copyJsonToClipboard() {
+      const jsonStr = JSON.stringify(state.categories, null, 2);
+      copyTextFallback(jsonStr, 'JSON 配置已复制到剪贴板');
+    }
+
+    function importJsonFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (event) {
+        document.getElementById('importJsonTextarea').value = event.target.result;
+        importJsonFromText();
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function importJsonFromText() {
+      const raw = document.getElementById('importJsonTextarea').value.trim();
+      if (!raw) {
+        showToast('请先粘贴 JSON 内容或选择备份文件');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) {
+          throw new Error('格式错误：根节点必须是数组');
+        }
+        // 校验基本结构
+        const valid = parsed.every(cat => typeof cat.name === 'string' && Array.isArray(cat.links));
+        if (!valid) {
+          throw new Error('JSON 缺少必要的分类或链接字段');
+        }
+        // 补全缺失 ID
+        parsed.forEach((cat, idx) => {
+          if (!cat.id) cat.id = 'cat-imp-' + Date.now() + '-' + idx;
+          cat.links.forEach((l, lIdx) => {
+            if (!l.id) l.id = 'link-imp-' + Date.now() + '-' + lIdx;
+          });
+        });
+
+        state.categories = parsed;
+        state.activeCategoryId = parsed[0]?.id || '';
+        saveDataToStorage();
+        renderCategoryNav();
+        renderMainContent();
+        closeModal('backupModal');
+        showToast('配置导入成功！');
+      } catch (err) {
+        showToast('导入失败：' + err.message);
+      }
+    }
+
+    function showResetConfirm() {
+      document.getElementById('resetConfirmGroup').innerHTML = `
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-rose-500 font-medium">确认清空自定义并恢复默认？</span>
+          <button onclick="executeResetDefault()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-600 text-white hover:bg-rose-700 transition-colors">
+            确认重置
+          </button>
+        </div>
+      `;
+    }
+
+    function executeResetDefault() {
+      state.categories = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      state.activeCategoryId = state.categories[0]?.id || '';
+      saveDataToStorage();
+      renderCategoryNav();
+      renderMainContent();
+      closeModal('backupModal');
+      showToast('已恢复为默认预设导航数据');
+    }
+
+    /**
+     * ============================================================================
+     * 8. 通用弹窗、剪贴板、快捷键与安全转义工具
+     * ============================================================================
+     */
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const btn = document.getElementById('confirmActionBtn');
+      btn.onclick = () => {
+        closeModal('confirmModal');
+        onConfirm();
+      };
+      openModal('confirmModal');
+    }
+
+    function copyUrl(url) {
+      copyTextFallback(url, '已复制链接：' + url);
+    }
+
+    // 兼容 iframe 沙箱的剪贴板复制函数
+    function copyTextFallback(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('复制失败，请手动复制');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toastMessage');
+      msgEl.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2400);
+    }
+
+    // 全局键盘快捷键：/ 或 Cmd/Ctrl + K 聚焦搜索，Esc 关闭弹窗
+    function bindGlobalShortcuts() {
+      document.addEventListener('keydown', e => {
+        const tag = document.activeElement?.tagName;
+        const isInputFocused = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          const input = document.getElementById('searchInput');
+          input.focus();
+          input.select();
+        } else if (e.key === '/' && !isInputFocused) {
+          e.preventDefault();
+          document.getElementById('searchInput').focus();
+        } else if (e.key === 'Escape') {
+          ['linkModal', 'categoryModal', 'backupModal', 'confirmModal'].forEach(closeModal);
+        }
+      });
+
+      // 点击弹窗遮罩层关闭
+      ['linkModal', 'categoryModal', 'backupModal', 'confirmModal'].forEach(id => {
+        document.getElementById(id).addEventListener('click', e => {
+          if (e.target.id === id) closeModal(id);
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    // 页面加载完成后启动应用
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
